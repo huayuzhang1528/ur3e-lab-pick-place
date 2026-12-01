@@ -82,11 +82,19 @@ gedit ~/rosPackages/ENPM662_mrc/src/ur3e-lab-pick-place/ur3e_pick_place/config/l
 
 ### 第四段：电脑终端，启动容器
 
-**6. 启动容器并编译**：
+**6. 启动容器并编译**，分两次复制，中间要等：
+
+6a. 在电脑终端复制这一整行，回车，进入容器：
 
 ```bash
-cd ~/rosPackages/ENPM662_mrc/docker
-docker compose -f humble-enpm662_ur3e-compose.yml run --rm enpm662_ur3e-docker
+cd ~/rosPackages/ENPM662_mrc/docker && docker compose -f humble-enpm662_ur3e-compose.yml run --rm enpm662_ur3e-docker
+```
+
+等终端开头的提示符变了，说明已经进入容器，再复制下一行。
+
+6b. 在容器里编译：
+
+```bash
 cd ~/enpm662_ws && colcon build --symlink-install && source install/setup.bash
 ```
 
