@@ -10,7 +10,7 @@ ENPM662 Project 2 的真机版本：UR3e 用自己的 IK 规划抓取轨迹，�
 
 ### 两个包怎么配合：只运行一个程序
 
-两个包不是分别运行的。真正运行的只有 `ur3e_pick_place` 里的 `pick_place` 节点，第 12 步那一条命令；
+两个包不是分别运行的。真正运行的只有 `ur3e_pick_place` 里的 `pick_place` 节点，第 12 步的命令；
 `ur3e_kinematics` 是被它调用的函数库，不单独运行。
 
 ```
@@ -117,14 +117,24 @@ ros2 control list_controllers
 **11. 示教器滑条调到 20% 左右，一只手放在急停上。**
 程序启动后第一段会从当前位置走到程序的 HOME，机械臂会马上动。
 
-**12. 窗格 2 运行抓取**：
+**12. 窗格 2 运行**。两条命令只差最后用哪个配置文件：
+
+| | 配置文件 | 做什么 |
+|---|---|---|
+| 12a 空跑，可选 | `lab_stapler_dryrun.yaml` | 不放盒子，整条路径比正式版高 5 cm，在空中检查夹爪停的位置 |
+| 12b 正式抓取 | `lab_stapler.yaml` | 放好盒子，真正抓起来、放过去 |
+
+**12a 空跑，可选**。先打开 `lab_stapler_dryrun.yaml`，把 `table_z` 改成正式版的值加 0.05，再运行：
+
+```bash
+ros2 run ur3e_pick_place pick_place --ros-args -p config:=$HOME/enpm662_ws/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler_dryrun.yaml -p gripper:=stub -p use_sim_time:=false
+```
+
+**12b 正式抓取**，放好盒子后运行：
 
 ```bash
 ros2 run ur3e_pick_place pick_place --ros-args -p config:=$HOME/enpm662_ws/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler.yaml -p gripper:=stub -p use_sim_time:=false
 ```
-
-可选的保险：先把命令里的 `lab_stapler.yaml` 换成 `lab_stapler_dryrun.yaml` 跑一遍，整条路径抬高 5 cm，在空中检查位置。
-用它之前，把它的 `table_z` 改成正式版的值加 0.05。
 
 ### 第六段：结束
 
