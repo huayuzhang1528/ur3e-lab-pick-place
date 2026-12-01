@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!-- PLACEHOLDER until Part B delivers the gripper model.
+     UR3e + Robotiq Hand-E for Gazebo (gz_ros2_control).
+     Arm part is the same as ur_simulation_gz/urdf/ur_gz.urdf.xacro (takes the same xacro args, so
+     ur_sim_control.launch.py can use it as description_file).
+     Gripper from robotiq_hande_description (macmacal/robotiq_hande_description, humble-devel),
+     bolted to tool0. Its TCP link robotiq_hande_end is 156.5 mm from tool0 (= Part A's
+     HANDE_TCP_Z). -->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur"/>
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.ros2_control.xacro"/>
+  <xacro:include filename="$(find robotiq_hande_description)/urdf/robotiq_hande_gripper.xacro"/>
+
+  <!-- Replace the Hand-E package's ros2_control block (real driver / mock hardware) with a
+       Gazebo one. Defined after the include, so the gripper macro picks up this version. -->
+  <xacro:macro name="robotiq_hande_ros2_control"
+               params="name prefix grip_pos_min grip_pos_max tty_port baudrate parity data_bits stop_bit slave_id frequency_hz create_socat_tty socat_ip_address socat_port use_fake_hardware">
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+      <joint name="${prefix}robotiq_hande_left_finger_joint">
+        <command_interface name="position">
+          <param name="min">${grip_pos_min}</param>
+          <param name="max">${grip_pos_max}</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${grip_pos_max}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+      <!-- follows the left finger through the URDF <mimic> tag -->
+      <joint name="${prefix}robotiq_hande_right_finger_joint">
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+
+  <xacro:arg name="ur_type" default="ur3e"/>
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params" default="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params" default="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params" default="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="simulation_controllers" default=""/>
+  <xacro:arg name="ros_namespace" default=""/>
+
+  <link name="world"/>
+
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="$(arg joint_limit_params)"
+    kinematics_parameters_file="$(arg kinematics_params)"
+    physical_parameters_file="$(arg physical_params)"
+    visual_parameters_file="$(arg visual_params)"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)"
+    force_abs_paths="true">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <xacro:robotiq_hande_gripper
+    name="robotiq_hande_gripper" prefix="" parent="$(arg tf_prefix)tool0"
+    grip_pos_min="0.0" grip_pos_max="0.025"
+    tty_port="" baudrate="0" parity="N" data_bits="8" stop_bit="1" slave_id="0"
+    use_fake_hardware="true"/>
+
+  <!-- grippy fingertips -->
+  <gazebo reference="robotiq_hande_left_finger">
+    <collision><surface><friction><ode><mu>2.0</mu><mu2>2.0</mu2></ode></friction></surface></collision>
+  </gazebo>
+  <gazebo reference="robotiq_hande_right_finger">
+    <collision><surface><friction><ode><mu>2.0</mu><mu2>2.0</mu2></ode></friction></surface></collision>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg simulation_controllers)</parameters>
+      <ros>
+        <namespace>$(arg ros_namespace)</namespace>
+      </ros>
+    </plugin>
+  </gazebo>
+
+  <xacro:ur_ros2_control
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    transmission_hw_interface="$(arg transmission_hw_interface)"/>
+</robot>

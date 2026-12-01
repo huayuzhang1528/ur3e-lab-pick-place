@@ -1,0 +1,50 @@
+# 空跑版：和 lab_stapler.yaml 只差 table_z，整条路径抬高 5 cm。第一次在真机上先跑这个，盒子不放。
+# 不改动项目代码和仿真用的 config/pick_place.yaml，运行时用参数指定本文件：
+#   ros2 run ur3e_pick_place pick_place --ros-args -p config:=<本文件路径> -p gripper:=stub -p use_sim_time:=false
+#
+# 坐标系：机器人 base，单位 m 和 deg。示教器 Move 页面「Base」坐标就是这个 base，不是 base_link。
+# 高度模型按实物：base 原点在机器人底座安装面，也就是安装板顶面。
+#
+# ===== 到实验室必须实测的值，标了「现场必测」=====
+# 测法：External Control 启动之前，用示教器自由驱动把 Hand-E 指尖轻放到目标处，
+# 在 Move 页面读工具在 Base 下的 x、y、z，单位 mm，除以 1000 填进来。
+# 若示教器的 TCP 不是 Hand-E 的 156.5 mm，读到的 z 是法兰高度，要再减 0.1565。
+
+table_z: 0.0455            # 空跑用：比 lab_stapler.yaml 的 table_z 高 5 cm，夹爪在空中走完整个流程，不碰台面。改 lab_stapler.yaml 的 table_z 后这里同步加 0.05
+
+instrument:                # 盒子中心
+  x: -0.2065               # 现场必测，占位值来自仿真
+  y: -0.2715               # 现场必测，占位值来自仿真
+  yaw: 90.0                # 现场必测。盒子长边方向，绕 base z；手指沿垂直长边方向合拢
+
+place:                     # 放下的位置，中心
+  x: -0.32                 # 现场必测
+  y: -0.10                 # 现场必测
+  yaw: 90.0                # 放下后长边方向
+
+# 高度都是 TCP 离台面的高度。TCP 比指尖高约 1 mm，手指垫覆盖 TCP 往上 21 mm。
+grasp_height: 0.007        # 手指垫贴住盒子 7 到 14 mm 这一段
+release_height: 0.009      # 放下时离台面只差 2 mm 左右
+pregrasp_offset: 0.10      # 抓取点正上方 10 cm 开始竖直下降
+transit_height: 0.20       # 搬运高度
+finger_yaw_offset: 90.0    # 手指合拢方向 = 长边方向 + 90 deg
+
+durations:                 # 秒，比仿真放慢；示教器滑条另设 20% 左右
+  home: 8.0
+  transit: 6.0
+  approach: 5.0
+  depart: 3.0
+
+points:
+  joint: 40
+  cartesian: 25
+
+max_joint_step_deg: 5.0
+gripper_wait: 1.0          # stub 夹爪的等待时间
+
+hande:                     # 只有 gripper:=hande 时用到；真机 Hand-E 驱动还没有，先用 stub
+  action: /gripper_controller/gripper_cmd
+  open_position: 0.025     # 张开 50 mm，盒宽 35 mm，每侧余 7.5 mm
+  closed_position: 0.0
+  max_effort: 20.0         # 用最小夹紧力
+  timeout: 5.0

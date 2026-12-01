@@ -1,0 +1,54 @@
+# Pick-and-place task description (Part C).
+#
+# Frame: every position is in the robot frame `base` [m], angles in [deg].
+# `base` is `base_link` turned 180 deg about z, so a point (x, y) in base is at (-x, -y) in
+# world (robot base at the world origin in x and y). HOME puts the TCP near (-0.30, -0.13).
+#
+# The values below match the project world (enpm662_project2_sim, course table, ROS 2 Humble):
+# table top 6.75 mm above base (stand 0.755 m + 18 mm board, base at 0.766 m), hemostat at
+# world (0.20, 0.30) with its long axis along y, grasped on its 11 mm wide box joint.
+#
+# Heights are TCP heights (point between the Hand-E fingertips, 156.5 mm below the flange)
+# measured from the table surface.
+#
+# Reach (top-down tool, radius from the base z-axis): about 0.45 m at TCP height 0.20 m,
+# 0.51 m at 0.10 m, 0.54 m at the table. Keep instruments and trays within ~0.42 m.
+
+table_z: 0.00675           # table surface height in base
+
+instrument:                # hemostat box joint (world 0.2065, 0.2715)
+  x: -0.2065
+  y: -0.2715
+  yaw: 90.0                # direction of the instrument's long axis, about base z
+
+place:                     # tray slot
+  x: -0.32
+  y: -0.10
+  yaw: 90.0
+
+# The TCP is ~1 mm above the fingertips; the finger pads cover the 21 mm above the TCP.
+grasp_height: 0.004        # TCP above the table when the fingers close (hemostat is 8.6 mm thick)
+release_height: 0.016      # TCP above the table when the fingers open (tray is 5 mm thick)
+pregrasp_offset: 0.10      # pregrasp is this far above the grasp pose
+transit_height: 0.20       # TCP height for lift, preplace and retreat
+finger_yaw_offset: 90.0    # finger closing direction minus instrument axis direction [deg]
+
+durations:                 # [s] per segment, quintic time scaling inside each
+  home: 5.0                # from wherever the robot is to HOME
+  transit: 4.0             # HOME -> pregrasp, lift -> preplace, retreat -> HOME
+  approach: 3.0            # slow, near the instrument: pregrasp -> grasp, preplace -> place
+  depart: 2.0              # grasp -> lift, place -> retreat
+
+points:
+  joint: 40                # trajectory points per joint-space segment
+  cartesian: 25            # IK points per straight-line segment
+
+max_joint_step_deg: 5.0    # planner fails if two consecutive points differ more than this
+gripper_wait: 1.0          # [s] the stub gripper waits for "fingers moved"
+
+hande:                     # Hand-E in Gazebo (gripper:=hande)
+  action: /gripper_controller/gripper_cmd
+  open_position: 0.025     # left finger joint [m]; 0.025 = 50 mm between the fingers
+  closed_position: 0.0
+  max_effort: 60.0         # [N]
+  timeout: 5.0             # [s]
