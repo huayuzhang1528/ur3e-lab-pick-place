@@ -8,26 +8,63 @@ ENPM662 Project 2 的真机版本：UR3e 用自己的 IK 规划抓取轨迹，�
 | `ur3e_kinematics` | UR3e 的 DH 正运动学、逆运动学，Hand-E TCP 偏移 156.5 mm |
 | `ur3e_pick_place` | 抓放规划和 ROS 2 节点，向 `scaled_joint_trajectory_controller` 发 `FollowJointTrajectory` |
 
-真机配置在 `ur3e_pick_place/config/`：
+抓取对象：平放的订书钉盒，长 68 mm、宽 35 mm、高 14 mm，夹 35 mm 宽的两侧。
+配置文件：`ur3e_pick_place/config/lab_stapler.yaml`。
 
-- `lab_stapler_dryrun.yaml`：空跑版，整条路径比正式版高 5 cm，第一次先跑它，不放物体。
-- `lab_stapler.yaml`：正式版，平放的订书钉盒，夹 35 mm 宽的两侧。
-- 标了「现场必测」的值，到实验室用示教器实测后再填。
+## 实验室流程：14 步
 
-## 实验室步骤
+真正需要动脑的只有第 4、5 步，其他照着复制命令、按按钮。
 
-在实验室电脑上，容器外：
+### 第一段：电脑终端，容器外
+
+**1. 更新课程仓库**，不用登录：
 
 ```bash
 cd ~/rosPackages/ENPM662_mrc && git checkout . && git pull
+```
+
+**2. 下载本仓库**到课程仓库的 `src` 里，不用登录：
+
+```bash
 cd ~/rosPackages/ENPM662_mrc/src && git clone https://github.com/huayuzhang1528/ur3e-lab-pick-place.git
 ```
 
-示教器开机、松刹车，用自由驱动实测后，改
-`~/rosPackages/ENPM662_mrc/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler.yaml`，
-空跑版的 `table_z` 同步改成正式版加 0.05。
+### 第二段：示教器
 
-启动容器并编译：
+**3. 开机**：按电源键，再按两次机械臂按钮，第一次上电，第二次松刹车。
+
+**4. 测三个点**：按住示教器背面的自由驱动键，用手把指尖分别碰到下面的位置，
+在「移动」页面读工具在 **Base** 坐标系下的数值，单位 mm：
+
+| 指尖碰哪里 | 记下 |
+|---|---|
+| 台面 | z |
+| 盒子顶面正中心 | x、y |
+| 盒子长边的两端 | 两组 x、y，用来算方向 |
+| 放置点 | x、y |
+
+注意：选 Base，不要选 Tool。示教器的 TCP 如果不是 Hand-E 的 156.5 mm，读到的 z 是法兰高度，要再减 156.5。
+
+### 第三段：电脑
+
+**5. 填数**：打开配置文件：
+
+```bash
+gedit ~/rosPackages/ENPM662_mrc/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler.yaml
+```
+
+示教器的 mm 除以 1000 变成 m 再填，比如 −4.0 mm 填 `-0.0040`：
+
+| 文件里的项 | 填什么 |
+|---|---|
+| `table_z` | 台面的 z |
+| `instrument` 的 `x`、`y` | 盒子中心的 x、y |
+| `instrument` 的 `yaw` | 长边方向，单位度：atan2(y2 − y1, x2 − x1)；长边沿 y 轴就填 90 |
+| `place` 的 `x`、`y`、`yaw` | 放置点和放下后的方向 |
+
+### 第四段：电脑终端，启动容器
+
+**6. 启动容器并编译**：
 
 ```bash
 cd ~/rosPackages/ENPM662_mrc/docker
@@ -35,28 +72,47 @@ docker compose -f humble-enpm662_ur3e-compose.yml run --rm enpm662_ur3e-docker
 cd ~/enpm662_ws && colcon build --symlink-install && source install/setup.bash
 ```
 
-在 tmux 的不同窗格里，每个窗格先 `source ~/enpm662_ws/install/setup.bash`：
+**7. 开 tmux，分两个窗格**：输入 `tmux`，按 `Ctrl+A` 再按 `v` 分出第二个窗格。
+每个新窗格先运行：
+
+```bash
+source ~/enpm662_ws/install/setup.bash
+```
+
+**8. 窗格 1 启动驱动**：
 
 ```bash
 ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur3e robot_ip:=192.168.77.22
 ```
 
-示教器运行 Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，然后检查：
+**9. 示教器运行 External Control**：Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，按播放。
+窗格 1 出现 `Ready to receive control commands` 就是连上了。之后不要再碰示教器的触控操作。
+
+**10. 窗格 2 检查控制器**，必须看到 `scaled_joint_trajectory_controller` 是 `active`：
 
 ```bash
 ros2 control list_controllers
 ```
 
-`scaled_joint_trajectory_controller` 是 active 后，滑条调到 20% 左右，手放急停，先空跑：
+### 第五段：运行
+
+**11. 示教器滑条调到 20% 左右，一只手放在急停上。**
+程序启动后第一段会从当前位置走到程序的 HOME，机械臂会马上动。
+
+**12. 窗格 2 运行抓取**：
 
 ```bash
-ros2 run ur3e_pick_place pick_place --ros-args -p config:=$HOME/enpm662_ws/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler_dryrun.yaml -p gripper:=stub -p use_sim_time:=false
+ros2 run ur3e_pick_place pick_place --ros-args -p config:=$HOME/enpm662_ws/src/ur3e-lab-pick-place/ur3e_pick_place/config/lab_stapler.yaml -p gripper:=stub -p use_sim_time:=false
 ```
 
-节点启动后的第一段会从当前位置走到程序的 HOME。空跑确认位置后，放上物体，把命令里的
-`lab_stapler_dryrun.yaml` 换成 `lab_stapler.yaml`。
+可选的保险：先把命令里的 `lab_stapler.yaml` 换成 `lab_stapler_dryrun.yaml` 跑一遍，整条路径抬高 5 cm，在空中检查位置。
+用它之前，把它的 `table_z` 改成正式版的值加 0.05。
 
-结束：各窗格 Ctrl+C，示教器停止程序、回 Home、关机，`exit` 退出容器，然后删除本仓库：
+### 第六段：结束
+
+**13.** 各窗格按 `Ctrl+C`；示教器上停止程序，在「移动」页面回 Home，关机。
+
+**14.** `exit` 退出容器，删除本仓库：
 
 ```bash
 rm -rf ~/rosPackages/ENPM662_mrc/src/ur3e-lab-pick-place
