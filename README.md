@@ -127,7 +127,12 @@ source ~/enpm662_ws/install/setup.bash
 ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur3e robot_ip:=192.168.77.22
 ```
 
-**9. 示教器运行 External Control**：Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，按播放。
+**9. 示教器运行 External Control**：
+
+1. 先调速度：示教器屏幕最下面一条是页脚，任何页面都有。页脚中间有一个带百分比的横向滑块，默认多是 100%；
+   用手指按住滑块往左拖，显示 20% 左右松手。页脚右边是播放、单步、停止按钮。
+2. 选程序：Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`。
+3. 按页脚右边的播放。
 窗格 1 出现 `Ready to receive control commands` 就是连上了。之后不要再碰示教器的触控操作。
 
 **10. 窗格 2 检查控制器**，必须显示 `state='active'`：
@@ -141,7 +146,8 @@ ros2 service call /controller_manager/list_controllers controller_manager_msgs/s
 
 ### 第五段：运行
 
-**11. 示教器滑条调到 20% 左右，一只手放在急停上。**
+**11. 确认页脚的速度滑块是 20% 左右，一只手放在急停上。**
+运行中也可以拖滑块：拖到 0 机器人会停在路径上，不会偏离；真正紧急时按急停。
 程序启动后第一段会从当前位置走到程序的 HOME，机械臂会马上动。
 
 **12. 窗格 2 运行**。两条命令只差最后用哪个配置文件：
