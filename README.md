@@ -90,7 +90,7 @@ gedit ~/rosPackages/ENPM662_mrc/src/ur3e-lab-pick-place/ur3e_pick_place/config/l
 cd ~/rosPackages/ENPM662_mrc/docker && docker compose -f humble-enpm662_ur3e-compose.yml run --rm enpm662_ur3e-docker
 ```
 
-等终端开头的提示符变了，说明已经进入容器，再复制下一行。
+等终端开头变成 `enpm662_docker ~ $`，说明已经进入容器，再复制下一行。
 
 6b. 在容器里编译：
 
@@ -98,7 +98,7 @@ cd ~/rosPackages/ENPM662_mrc/docker && docker compose -f humble-enpm662_ur3e-com
 cd ~/enpm662_ws && colcon build --symlink-install && source install/setup.bash
 ```
 
-**7. 开 tmux，分两个窗格**：输入 `tmux`，按 `Ctrl+A` 再按 `v` 分出第二个窗格。
+**7. 开 tmux，分两个窗格**：输入 `tmux` 回车；先按 `Ctrl+A`，松开，再按 `v`，屏幕分成左右两个窗格。左边是窗格 1，右边是窗格 2；先按 `Ctrl+A` 松开，再按 `h` 或 `l`，可以在左右窗格之间切换。
 每个新窗格先运行：
 
 ```bash
@@ -114,11 +114,14 @@ ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur3e robot_ip:=192.168
 **9. 示教器运行 External Control**：Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，按播放。
 窗格 1 出现 `Ready to receive control commands` 就是连上了。之后不要再碰示教器的触控操作。
 
-**10. 窗格 2 检查控制器**，必须看到 `scaled_joint_trajectory_controller` 是 `active`：
+**10. 窗格 2 检查控制器**，必须显示 `state='active'`：
 
 ```bash
-ros2 control list_controllers
+ros2 service call /controller_manager/list_controllers controller_manager_msgs/srv/ListControllers | grep -oE "name='scaled_joint_trajectory_controller', state='[a-z]+'"
 ```
+
+正常输出是 `name='scaled_joint_trajectory_controller', state='active'`。
+课程 README 里的 `ros2 control list_controllers` 在这个课程镜像里不能用，会报 `invalid choice: 'control'`。
 
 ### 第五段：运行
 
