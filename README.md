@@ -8,6 +8,24 @@ ENPM662 Project 2 的真机版本：UR3e 用自己的 IK 规划抓取轨迹，�
 | `ur3e_kinematics` | UR3e 的 DH 正运动学、逆运动学，Hand-E TCP 偏移 156.5 mm |
 | `ur3e_pick_place` | 抓放规划和 ROS 2 节点，向 `scaled_joint_trajectory_controller` 发 `FollowJointTrajectory` |
 
+### 两个包怎么配合：只运行一个程序
+
+两个包不是分别运行的。真正运行的只有 `ur3e_pick_place` 里的 `pick_place` 节点，第 12 步那一条命令；
+`ur3e_kinematics` 是被它调用的函数库，不单独运行。
+
+```
+第 8 步：UR 驱动，窗格 1，课程提供，一直开着
+          ▲  FollowJointTrajectory 轨迹
+          │
+第 12 步：pick_place 节点，窗格 2，你的代码
+          │  读 lab_stapler.yaml，知道台面、盒子、放置点在哪
+          │  调用 ur3e_kinematics 的 IK，把每个目标位姿换成关节角
+          ▼
+          planner 生成整段平滑的关节轨迹，逐段发给驱动
+```
+
+所以运行时一共两个窗格：窗格 1 是驱动，窗格 2 是你的程序。
+
 抓取对象：平放的订书钉盒，长 68 mm、宽 35 mm、高 14 mm，夹 35 mm 宽的两侧。
 配置文件：`ur3e_pick_place/config/lab_stapler.yaml`。
 
