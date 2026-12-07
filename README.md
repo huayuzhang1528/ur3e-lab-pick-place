@@ -7,22 +7,38 @@ ENPM662 Project 2 的真机版本，Group 12。实验室用课程工具 [ur3e_tr
 
 `csv/group12.csv` 是在 Gazebo 里录下的完整抓放动作，只含 6 个机械臂关节角，不含夹爪：
 564 行，28.1 s，最大关节速度 0.86 rad/s，法兰高度 0.167 到 0.694 m，课程的三项安全检查全部通过。
-已用下面第 3 步的命令在课程容器的 Gazebo 里实测：`Done, error code 0`，最后停在 HOME。
+第 1 到 3 步的命令已在课程容器里原样实测：Gazebo 回放 `Done, error code 0`，最后停在 HOME。
 
-下面的命令按实验室电脑 manip6 的实际情况写：课程仓库在 `~/rosPackages/enpm662_mrc`，文件夹名是**小写**。
+命令按实验室电脑 manip6 的实际情况写，2026-12-02 在这台电脑上用同一套驱动和示教器流程跑通过真机：
+
+- 课程仓库在 `~/rosPackages/enpm662_mrc`，文件夹名是**小写**。课程仓库 GitHub 默认分支的 README 是 ENME480 的，命令对不上，**只照本页做**。
+- 镜像 `humble-enpm662_ur3e-image` 已经装好，不用构建。
+
+### 复制命令的规矩，先看
+
+- 终端里粘贴用 `Ctrl+Shift+V`。**一次贴一个代码块**，等它跑完再贴下一个。
+- 看到 `No such file or directory` 就停，前面一步没成功，后面会一路错。用 `pwd` 看在哪，`ls` 看有什么。
+- 粘贴后命令前面出现 `^[[200~`，报 `command not found`：按 `Ctrl+C`，重新粘贴一次。
+- tmux 窗格右上角出现 `[0/14]` 这类数字，是误进了复制模式：按 `q` 退出。
+- 截图：`PrtSc` 框选，自动进剪贴板，在浏览器里 `Ctrl+V`。终端文字也可以选中后 `Ctrl+Shift+C` 复制。
 
 ### 1. 下载，在电脑终端运行，容器外
+
+按 `Ctrl+Alt+T` 打开终端：
 
 ```bash
 cd ~/rosPackages/enpm662_mrc/src
 git clone https://github.com/rishimehta17/ur3e_traj_tools.git
-wget https://raw.githubusercontent.com/huayuzhang1528/ur3e-lab-pick-place/main/csv/group12.csv
+wget -O group12.csv https://raw.githubusercontent.com/huayuzhang1528/ur3e-lab-pick-place/main/csv/group12.csv
+ls
 ```
 
-提示 `ur3e_traj_tools` 已经存在就跳过 `git clone`。两样东西放在 `src` 里，进容器后也能看到。
-不要运行课程 README 里的 `git checkout .`，它会丢掉这台电脑上别人的改动。
+`ls` 里要有 `ur3e_traj_tools` 和 `group12.csv`。提示 `ur3e_traj_tools` 已经存在，跳过 `git clone` 就行。
+放在 `src` 里是因为它会挂载进容器。**不要**运行课程 README 里的 `git checkout .`，它会丢掉这台电脑上别人的改动。
 
 ### 2. 启动容器，编译，开 tmux
+
+还在容器外：
 
 ```bash
 cd ~/rosPackages/enpm662_mrc/docker
@@ -31,14 +47,21 @@ export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}; touch "$XAUTHORITY"
 docker compose -f humble-enpm662_ur3e-compose.yml run --rm enpm662_ur3e-docker
 ```
 
-提示符变成 `enpm662_docker` 开头，就是进了容器。然后：
+`userid`、`groupid`、`version` 的警告可以忽略。提示符变成 `enpm662_docker` 开头，就是进了容器。然后：
 
 ```bash
 cd ~/enpm662_ws && colcon build --symlink-install && source install/setup.bash && tmux
 ```
 
-按 `Ctrl+A`，松开，再按 `v`，分成左右两个窗格；`Ctrl+A` 后按 `h` 或 `l` 切换。新窗格里找不到包，就先运行
-`source ~/enpm662_ws/install/setup.bash`。
+编译最后不能有 `Failed`。tmux 的按键都是先按 `Ctrl+A`，**松开**，再按第二个键：
+
+| 第二个键 | 作用 |
+|---|---|
+| `v` | 左右分屏 |
+| `b` | 上下分屏 |
+| `h` `l` `k` `j` | 切到左、右、上、下窗格 |
+
+分成左右两个窗格。新窗格里提示找不到包，先运行 `source ~/enpm662_ws/install/setup.bash`。
 
 ### 3. 先在 Gazebo 里播放
 
@@ -48,59 +71,110 @@ cd ~/enpm662_ws && colcon build --symlink-install && source install/setup.bash &
 ros2 launch enpm662_gazebo enpm662_ur3e_cubes.launch.py
 ```
 
-等机械臂出现，右窗格：
+等 Gazebo 里出现机械臂，右窗格：
 
 ```bash
-ros2 run ur3e_traj_tools play_trajectory --ros-args -p use_sim_time:=true -p file:=src/group12.csv
+ros2 run ur3e_traj_tools play_trajectory --ros-args -p use_sim_time:=true -p file:=$HOME/enpm662_ws/src/group12.csv
 ```
 
-它先打印检查结果，再等你按 **Enter**；然后慢慢移到第一行，播放整段。成功标志是 `Done, error code 0 (0 = OK)`。
+它先打印摘要，最后一行是 `Press Enter to move the robot`，按 **Enter**。成功标志是 `Done, error code 0 (0 = OK)`。实验室电脑上约 30 秒，电脑慢时会久一些。
 
-播放完，左窗格按 `Ctrl+C` 关掉 Gazebo，再确认已经没有 `/controller_manager`，**仿真和真机不能同时开**：
+关掉仿真：左窗格按 `Ctrl+C`。红色的 `process has died ... exit code -2` 是按 `Ctrl+C` 造成的，正常。
+然后在右窗格确认已经停干净，**仿真和真机不能同时开**，两边的控制器同名：
 
 ```bash
 ros2 node list --no-daemon
 ```
 
+什么都不输出才算干净。还有 `/controller_manager` 就再等一会儿，再查一次。
+
 ### 4. 真机播放
 
-1. **TA 在场**，一个人守着急停，机械臂周围清空。
-2. **看末端装的是什么工具。** 检查只看法兰高度：法兰最低 0.167 m，没装工具很安全；
-   装了 156.5 mm 的 Hand-E，指尖在 t ≈ 13 s 和 t ≈ 22 s 只离台面约 1 cm 和 2 cm，先问 TA 再播放。
-3. 示教器开机：电源键，再按两次机械臂按钮，第一次上电，第二次松刹车。页脚速度滑块拖到 **20%**。
-4. 左窗格启动驱动：
+**4.1 安全和工具**
 
-   ```bash
-   ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur3e robot_ip:=${UR_IP}
-   ```
+- **TA 在场**，一个人始终守着示教器上的急停，机械臂周围清空。
+- **看末端装的是什么工具。** 课程的检查只看法兰：法兰最低 0.167 m，没装工具很安全。
+  装了 156.5 mm 的 Hand-E，指尖在 t ≈ 13 s 和 t ≈ 22 s 只离台面约 1 cm 和 2 cm，**先问 TA 再播放**。
 
-   实验室电脑上没有 `ur3e_mrc.yaml` 标定文件，这样启动就行，calibration 不匹配的报错可以忽略。
+**4.2 示教器开机**
 
-5. 示教器：Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，按播放。
-   左窗格必须出现 `Ready to receive control commands.`。**每次重启驱动都要再按一次播放。**之后不要再用示教器的移动页面和自由驱动。
-6. 右窗格，第一次用半速：
+1. 按电源键，等界面启动完。急停是按下的就顺着箭头旋转弹起。
+2. 右上角菜单 → `About`，确认 IP 是 **`192.168.77.22`**。不是就停下，你连的可能是别的机械臂。
+3. 左下角状态按钮进入初始化页面：第一次按上电，第二次按松刹车，会听到一串咔哒声，手不要放在机械臂上。状态变成 Normal 就好了。
+   屏幕问负载或安全配置、出现红色报错，**不要自己点确认**，问 TA。
+4. **Move** 页，页脚速度滑块拖到 **20%**。点 **Home**，看预览是**竖直朝上**，再**按住**移动按钮直到到位，松手就停。
+   这样 CSV 的第一行就是当前姿态，播放前那段自动移动几乎不动。
 
-   ```bash
-   ros2 run ur3e_traj_tools play_trajectory --ros-args -p file:=src/group12.csv -p speed:=0.5
-   ```
+**4.3 检查网络**
 
-   真机**不加** `use_sim_time`。按 Enter 前看清路径：机械臂会先从当前姿态移到第一行，第一行是竖直朝上的姿态；
-   开始时已经是示教器的 Home，也就是竖直朝上，这一段几乎不动。
+右窗格：
 
-动作不对就**立刻按急停**，`Ctrl+C` 停不住机械臂。
+```bash
+ping -c 3 $UR_IP
+```
+
+要看到 `3 received`。`0 received` 先确认机械臂已经开机，再看网线；运行 `ip -br -4 addr`，应有 `192.168.77.134`。
+没有这个地址就找 TA，**不要自己改电脑的网络设置**。
+
+**4.4 启动驱动**
+
+左窗格：
+
+```bash
+ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur3e robot_ip:=${UR_IP}
+```
+
+这条只建立连接，机械臂不会动。看到 `Configured and activated scaled_joint_trajectory_controller` 就是控制器起来了。
+可能弹出 RViz，正常。实验室电脑上没有 `ur3e_mrc.yaml` 标定文件，所以不带它；calibration 不匹配的报错可以忽略。
+课程 README 里的 `ros2 control list_controllers` 在这个镜像里不能用，会报 `invalid choice: 'control'`，不用它。
+
+**4.5 示教器播放 External Control**
+
+Programs → URCaps → External Control → `Control_by_MRC_ur3e_pc`，按页脚的**播放**。左窗格**必须**依次出现：
+
+- `Robot requested program`
+- `Sent program to robot`
+- `Robot connected to reverse interface. Ready to receive control commands.`
+
+没出现就不要往下做。**每次重启驱动，都要在示教器上再按一次播放**：2026-12-02 漏了这一步，轨迹被控制器接受了，机械臂却不动。
+连上之后，不要再碰示教器的 Move 页和自由驱动，否则要从 4.4 重来。
+
+**4.6 播放**
+
+一个人守急停，手机开始录像。右窗格，第一次用半速：
+
+```bash
+ros2 run ur3e_traj_tools play_trajectory --ros-args -p file:=$HOME/enpm662_ws/src/group12.csv -p speed:=0.5
+```
+
+真机**不加** `use_sim_time`。看摘要里 `largest joint change` 接近 0，再按 **Enter**。
+半速加 20% 滑块，全程约 5 分钟；动作平稳时可以把滑块慢慢加到 30% 到 50%，**不要一下拉满**。
+成功标志是 `Done, error code 0 (0 = OK)`。
+
+- 动作不对就**立刻按急停**，`Ctrl+C` 停不住机械臂。
+- 按了急停：关掉驱动，旋转弹起急停，示教器重新松刹车，从 4.4 重来。
+- 发送后超过 1 分钟不动：**不要**在示教器上按播放，控制器里还挂着刚才的轨迹，一接通会突然动。
+  先在左窗格和右窗格各按 `Ctrl+C`，再从 4.4 重来。
+- 想再播放一次，等 `Done` 出来再运行，运动中不要重复发送。
 
 ### 5. 收尾
 
-1. 示教器停止程序，各窗格按 `Ctrl+C`。
-2. 示教器移动页面点 Home，按住到位，关机。
-3. 每个窗格运行 `exit`，直到退出容器。
-4. 删除下载的文件，退出浏览器里的账号：
+1. 示教器按停止，各窗格按 `Ctrl+C`。
+2. 示教器 Move 页点 Home，按住到位；断电后关机。TA 说别人还要用就不关。
+3. 每个窗格运行 `exit`，tmux 关掉后再运行一次，直到提示符变回 `mage_enpm662@mrc-ur3e-manip6`。
+4. 删除下载的文件：
 
    ```bash
    rm ~/rosPackages/enpm662_mrc/src/group12.csv
    ```
 
-   `ur3e_traj_tools` 如果是你克隆的，也删掉：`rm -rf ~/rosPackages/enpm662_mrc/src/ur3e_traj_tools`。
+   `ur3e_traj_tools` 是你克隆的，也删掉：
+
+   ```bash
+   rm -rf ~/rosPackages/enpm662_mrc/src/ur3e_traj_tools
+   ```
+
+5. `Pictures/Screenshots` 里的截图拷走后删掉；浏览器里退出 Claude、GitHub 等账号，关掉窗口。
 
 ## 仓库里的两个包
 
