@@ -3,6 +3,18 @@
 ENPM662 Project 2 的真机版本：UR3e 用自己的 IK 规划抓取轨迹，通过 UR ROS 2 驱动在实验室真机上运行。
 只包含真机需要的两个 ROS 2 包；仿真、报告和 CAD 文件不在这里。
 
+## 实验室回放用的 CSV：csv/group12.csv
+
+按课程工具 [ur3e_traj_tools](https://github.com/rishimehta17/ur3e_traj_tools) 的流程，在 Gazebo 里录下完整抓放的 6 个关节角：
+28.2 s，最大关节速度 0.86 rad/s，法兰高度 0.167 到 0.694 m，`bag_to_csv` 检查全部通过，`play_trajectory` 在 Gazebo 回放成功。
+只含机械臂关节，不含夹爪。
+
+在实验室电脑上下载，不用登录：
+
+```bash
+wget https://raw.githubusercontent.com/huayuzhang1528/ur3e-lab-pick-place/main/csv/group12.csv
+```
+
 | 包 | 内容 |
 |---|---|
 | `ur3e_kinematics` | UR3e 的 DH 正运动学、逆运动学，Hand-E TCP 偏移 156.5 mm |
